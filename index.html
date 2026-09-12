@@ -594,6 +594,36 @@
         .catalog-status.ok      { background: rgba(34,197,94,0.15); color: var(--green); }
         .catalog-status.err     { background: rgba(251,146,60,0.15); color: #fb923c; }
 
+        /* Recarga de catálogo */
+        .catalog-reload-btn {
+            display: none;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 7px;
+            border: 1px solid rgba(59,130,246,0.35);
+            background: rgba(59,130,246,0.18);
+            color: #bfdbfe;
+            font-family: inherit;
+            font-size: 10.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background .15s, opacity .15s;
+        }
+        .catalog-reload-btn:hover:not(:disabled) { background: rgba(59,130,246,0.32); }
+        .catalog-reload-btn:disabled { opacity: .55; cursor: default; }
+        .catalog-reload-btn.spinning svg { animation: spin .9s linear infinite; transform-origin: 50% 50%; }
+        .project-banner.visible .catalog-reload-btn { display: inline-flex; }
+        .catalog-hint {
+            font-size: 10px;
+            font-weight: 500;
+            font-style: italic;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+        @media (max-width: 1100px) { .catalog-hint { display: none; } }
+
         /* ── UNCLASSIFIED BAR & PANEL ── */
         .unclassified-bar {
             display: none;
@@ -2157,6 +2187,12 @@
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-2 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
         <span id="projectBannerName" class="project-banner-name"></span>
         <span id="catalogStatus" class="catalog-status loading">Cargando catálogo…</span>
+        <button type="button" id="catalogReloadBtn" class="catalog-reload-btn" onclick="recargarCatalogo()"
+                title="Vuelve a leer el catálogo del proyecto desde Drive. Los ajustes del catálogo (temas, niveles y títulos) se realizan en la página de subir fotos.">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+            Recargar catálogo
+        </button>
+        <span class="catalog-hint">Los ajustes del catálogo se hacen en la página de subir fotos</span>
     </div>
     <button class="settings-btn" onclick="openSettings()">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -2798,23 +2834,28 @@
     });
 
     // ── Project catalog from App Script ──────────────────────────────────────
-    async function cargarCatalogoProyecto() {
+    // opts.recarga = true → recarga manual: descarta la caché y reemplaza el
+    // catálogo completo, de modo que también se reflejen títulos eliminados o
+    // renombrados en la página de subir fotos.
+    async function cargarCatalogoProyecto(opts = {}) {
+        const recarga  = !!opts.recarga;
         const statusEl = document.getElementById('catalogStatus');
         statusEl.className = 'catalog-status loading';
-        statusEl.textContent = 'Cargando catálogo…';
+        statusEl.textContent = recarga ? 'Recargando catálogo…' : 'Cargando catálogo…';
 
+        const nuevos = {};
         let alguno = false;
         const espMap = { em: 'EM', civil: 'Civil' };
 
         for (const [disc, esp] of Object.entries(espMap)) {
             try {
                 const url = `${CATALOG_SCRIPT_URL}?action=get&proyecto=${encodeURIComponent(PROYECTO_PARAM)}&esp=${esp}&t=${Date.now()}`;
-                const res  = await fetch(url, { redirect: 'follow' });
+                const res  = await fetch(url, { redirect: 'follow', cache: 'no-store' });
                 const text = await res.text();
                 let parsed;
                 try { parsed = JSON.parse(text); } catch { parsed = null; }
                 if (parsed && parsed.ok === false) continue;
-                _catalogosDrive[disc] = text;
+                nuevos[disc] = text;
                 alguno = true;
             } catch(e) {
                 console.warn('Error cargando catálogo de Drive para', esp, e);
@@ -2822,35 +2863,101 @@
         }
 
         if (alguno) {
-            statusEl.className = 'catalog-status ok';
-            statusEl.textContent = '✓ Catálogo del proyecto';
-
-            // Pre-cache driveTopics so onDisciplinaChange never needs a GitHub fallback
+            // Reemplazo total de la caché (no merge): así desaparecen los ítems borrados
             ['civil', 'em'].forEach(disc => {
-                if (_catalogosDrive[disc]) driveTopics[disc] = parseTopicsTxt(_catalogosDrive[disc]);
+                if (nuevos[disc] !== undefined) {
+                    _catalogosDrive[disc] = nuevos[disc];
+                    driveTopics[disc]     = parseTopicsTxt(nuevos[disc]);
+                } else if (recarga) {
+                    delete _catalogosDrive[disc];
+                    driveTopics[disc] = null;   // se recargará desde GitHub si se necesita
+                }
             });
 
-            buildCatalogIndex();
-            if (allFiles.length) { annotateAllFiles(); updateUnclassifiedPanel(); buildTimeline({ scrollEnd: true }); }
-
-            // If the user already selected a discipline before the catalog finished loading,
-            // refresh the tema dropdown with the now-available catalog
-            const discSel = document.getElementById('disciplina').value;
-            if (discSel && driveTopics[discSel]) {
-                const mainSel  = document.getElementById('temaPrincipal');
-                const prevVal  = mainSel.value;
-                mainSel.innerHTML = '<option value="">— Todos —</option>';
-                driveTopics[discSel].forEach(t => {
-                    const opt = document.createElement('option');
-                    opt.value = t.label; opt.textContent = t.label;
-                    mainSel.appendChild(opt);
-                });
-                if (prevVal) mainSel.value = prevVal;
-                applyFilters();
+            statusEl.className   = 'catalog-status ok';
+            statusEl.textContent = recarga ? '✓ Catálogo actualizado' : '✓ Catálogo del proyecto';
+            if (recarga) {
+                setTimeout(() => {
+                    if (statusEl.textContent === '✓ Catálogo actualizado') {
+                        statusEl.textContent = '✓ Catálogo del proyecto';
+                    }
+                }, 3500);
             }
+
+            buildCatalogIndex();
+            if (allFiles.length) {
+                annotateAllFiles();
+                updateUnclassifiedPanel();
+                buildTimeline({ scrollEnd: !recarga });
+            }
+
+            // Reconstruye los selects con el catálogo ya disponible/actualizado
+            await refrescarSelectsCatalogo();
+            return true;
         } else {
-            statusEl.className = 'catalog-status err';
-            statusEl.textContent = 'Sin catálogo en Drive';
+            statusEl.className   = 'catalog-status err';
+            statusEl.textContent = recarga ? '⚠ No se pudo recargar' : 'Sin catálogo en Drive';
+            return false;
+        }
+    }
+
+    // ── Recarga manual del catálogo (botón del encabezado) ───────────────────
+    async function recargarCatalogo() {
+        if (!PROYECTO_PARAM) return;
+        const btn = document.getElementById('catalogReloadBtn');
+        if (btn.disabled) return;
+        btn.disabled = true;
+        btn.classList.add('spinning');
+        try {
+            await cargarCatalogoProyecto({ recarga: true });
+        } finally {
+            btn.disabled = false;
+            btn.classList.remove('spinning');
+        }
+    }
+
+    // ── Reconstruye tema principal + selects de nivel/título conservando filtros ─
+    async function refrescarSelectsCatalogo() {
+        const disc = document.getElementById('disciplina').value;
+        if (!disc || !driveTopics[disc]) { if (allFiles.length) applyFilters(); return; }
+
+        const mainSel = document.getElementById('temaPrincipal');
+        const prevTema = mainSel.value;
+
+        // Guarda los valores de los selects de nivel y del select de título
+        const prevNiveles = Array.from(
+            document.querySelectorAll('#opcionesNiveles select:not([data-type="titulo"])')
+        ).map(s => s.value);
+        const tituloSel  = document.querySelector('#opcionesNiveles select[data-type="titulo"]');
+        const prevTitulo = tituloSel ? tituloSel.value : '';
+
+        mainSel.innerHTML = '<option value="">— Todos —</option>';
+        driveTopics[disc].forEach(t => {
+            const opt = document.createElement('option');
+            opt.value = t.label; opt.textContent = t.label;
+            mainSel.appendChild(opt);
+        });
+
+        // El tema anterior sólo se conserva si sigue existiendo en el catálogo
+        const temaSigue = prevTema && driveTopics[disc].some(t => t.label === prevTema);
+        mainSel.value = temaSigue ? prevTema : '';
+
+        await onTemaPrincipalChange();   // reconstruye los selects dependientes
+
+        if (temaSigue) {
+            const nuevosNiveles = Array.from(
+                document.querySelectorAll('#opcionesNiveles select:not([data-type="titulo"])')
+            );
+            nuevosNiveles.forEach((s, i) => {
+                const val = prevNiveles[i];
+                if (val && Array.from(s.options).some(o => o.value === val)) s.value = val;
+            });
+            const nuevoTitulo = document.querySelector('#opcionesNiveles select[data-type="titulo"]');
+            if (nuevoTitulo && prevTitulo &&
+                Array.from(nuevoTitulo.options).some(o => o.value === prevTitulo)) {
+                nuevoTitulo.value = prevTitulo;
+            }
+            applyFilters();
         }
     }
 
