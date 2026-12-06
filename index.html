@@ -2212,6 +2212,93 @@
         .dup-section.collapsed .dup-progress,
         .dup-section.collapsed .dup-groups { display: none; }
 
+        /* ══ BÚSQUEDA POR IMAGEN (semejanza visual) ═════════════════════════ */
+        .sim-launch {
+            background: transparent !important;
+            border: 1px solid rgba(167,139,250,0.55) !important;
+            color: #c4b5fd !important;
+        }
+        .sim-launch:hover { background: rgba(167,139,250,0.14) !important; }
+
+        .sim-section {
+            display: none; margin: 0 22px 14px;
+            border: 1px solid rgba(167,139,250,0.3); border-radius: 12px;
+            background: linear-gradient(180deg, rgba(167,139,250,0.06), transparent 60%);
+            padding: 14px 16px;
+        }
+        .sim-section.visible { display: block; }
+        .sim-section.collapsed .dup-hint,
+        .sim-section.collapsed .sim-body { display: none; }
+        .sim-title svg { color: #a78bfa; }
+
+        .sim-body {
+            display: grid; grid-template-columns: minmax(230px, 310px) 1fr;
+            gap: 16px; margin-top: 10px;
+        }
+        @media (max-width: 760px) { .sim-body { grid-template-columns: 1fr; } }
+
+        .sim-drop {
+            border: 1.5px dashed rgba(167,139,250,0.45); border-radius: 11px;
+            background: rgba(167,139,250,0.05); min-height: 170px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 8px; padding: 14px; text-align: center;
+            color: var(--text-muted); font-size: 12px; line-height: 1.5;
+            cursor: pointer; transition: border-color .12s, background .12s;
+        }
+        .sim-drop.drag { border-color: #a78bfa; background: rgba(167,139,250,0.15); }
+        .sim-drop.has-img { cursor: default; padding: 8px; }
+        .sim-drop strong { color: #c4b5fd; }
+        .sim-drop svg { color: #a78bfa; opacity: .7; }
+        .sim-drop.has-img .sim-drop-msg { display: none; }
+        .sim-qwrap {
+            position: relative; display: none; max-width: 100%;
+            line-height: 0; overflow: hidden; border-radius: 7px;
+            touch-action: none; user-select: none; cursor: crosshair;
+        }
+        .sim-drop.has-img .sim-qwrap { display: inline-block; }
+        #simQueryCanvas { max-width: 100%; max-height: 300px; display: block; }
+        .sim-sel {
+            position: absolute; display: none; pointer-events: none;
+            border: 2px solid #a78bfa; background: rgba(167,139,250,0.10);
+            box-shadow: 0 0 0 9999px rgba(0,0,0,0.5);
+        }
+        .sim-qinfo {
+            font-size: 10.5px; font-family: 'DM Mono', monospace; color: var(--text-muted);
+            margin-top: 7px; line-height: 1.5; min-height: 15px;
+        }
+        .sim-qbtns { display: none; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+        .sim-qbtns.show { display: flex; }
+        .sim-opts { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; font-size: 11.5px; color: var(--text-dim); }
+        .sim-opts label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+        .sim-opts input { accent-color: #a78bfa; width: 14px; height: 14px; cursor: pointer; }
+
+        .sim-progress { font-size: 12px; color: var(--text-dim); min-height: 15px; margin-bottom: 8px; }
+        .sim-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+        .sim-empty { font-size: 12px; color: var(--text-muted); padding: 6px 2px; line-height: 1.6; }
+        .dg-card.sim-top { border-color: rgba(167,139,250,0.75); box-shadow: 0 0 0 1px rgba(167,139,250,0.35); }
+        .sim-pct {
+            position: absolute; top: 6px; left: 6px; padding: 2px 8px; border-radius: 20px;
+            font-size: 10.5px; font-weight: 700; font-family: 'DM Mono', monospace;
+        }
+        .sim-pct.hi  { background: rgba(34,197,94,0.92);  color: #04240f; }
+        .sim-pct.mid { background: rgba(245,158,11,0.92); color: #2a1700; }
+        .sim-pct.lo  { background: rgba(0,0,0,0.65);      color: #e2e8f0; }
+        .sim-dims {
+            position: absolute; bottom: 6px; right: 6px; padding: 1px 6px; border-radius: 5px;
+            font-size: 9.5px; font-family: 'DM Mono', monospace;
+            background: rgba(0,0,0,0.65); color: #e2e8f0;
+        }
+        .sim-tag {
+            position: absolute; top: 6px; right: 6px; padding: 1px 6px; border-radius: 5px;
+            font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.9); color: #04212e;
+        }
+        .sim-via { font-size: 9.5px; color: #a78bfa; margin-top: 3px; font-family: 'DM Mono', monospace; }
+        .dg-btn.dl { border-color: rgba(34,197,94,0.4); color: #86efac; }
+        .dg-btn.dl:hover { background: rgba(34,197,94,0.16); }
+        .dg-btn:disabled { opacity: .5; cursor: progress; }
+        .sim-results .dg-btn { white-space: nowrap; padding: 5px 4px; }
+        .sim-results .dg-btn.dl { flex: 1.7; }
+
     </style>
 </head>
 <body>
@@ -2301,6 +2388,7 @@
     </div>
     <button class="load-btn" id="loadBtn" onclick="loadFolder()">Cargar fotos</button>
     <button class="load-btn dup-launch" id="dupLaunchBtn" onclick="analizarDuplicados()" title="Detectar fotos visualmente repetidas">Detectar repetidas</button>
+    <button class="load-btn sim-launch" id="simLaunchBtn" onclick="abrirBusquedaImagen()" title="Buscar una foto por semejanza visual: pega (Ctrl+V), arrastra o elige una imagen">Buscar por foto</button>
 </div>
 
 <!-- UNCLASSIFIED BAR (visible after loading when catalog is available) -->
@@ -2375,6 +2463,65 @@
     </p>
     <div class="dup-progress" id="dupProgress"></div>
     <div class="dup-groups" id="dupGroups"></div>
+</div>
+
+<!-- ══ BUSCAR POR FOTO (semejanza visual) ═══════════════════════════════════ -->
+<div class="sim-section" id="simSection">
+    <div class="dup-head">
+        <div class="dup-title sim-title">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <rect x="3" y="3" width="13" height="13" rx="2"/><circle cx="7.5" cy="7.5" r="1.5"/>
+                <path d="m16 12-3-3-7 7"/><circle cx="17.5" cy="17.5" r="3.5"/><path d="m22 22-2-2"/></svg>
+            Buscar por foto
+        </div>
+        <div class="dup-actions">
+            <button class="pending-btn" onclick="document.getElementById('simFile').click()">📁 Elegir imagen</button>
+            <button class="pending-btn" onclick="pegarDesdePortapapeles()" title="También puedes usar Ctrl+V en cualquier parte de la página">📋 Pegar</button>
+            <button class="pending-btn" onclick="reindexarBusqueda()" title="Borra el índice guardado en este navegador y vuelve a leer las miniaturas">↻ Reindexar</button>
+            <button class="pending-btn" id="simToggle" onclick="toggleSimSection()">▾ Ocultar</button>
+            <button class="pending-btn" onclick="cerrarBusquedaImagen()" title="Cerrar">×</button>
+        </div>
+    </div>
+    <p class="dup-hint">
+        Pega con <strong>Ctrl+V</strong>, arrastra o elige la imagen de menor calidad (sirve una captura
+        del documento). Se compara su huella visual con todas las fotos cargadas y se listan las más
+        parecidas, con opción de descargar el <strong>original</strong>. Si la imagen trae márgenes, texto
+        u otras fotos, <strong>arrastra sobre ella</strong> para seleccionar solo la fotografía.
+        La primera búsqueda indexa las miniaturas; el índice queda guardado en este navegador.
+    </p>
+    <div class="sim-body">
+        <div>
+            <div class="sim-drop" id="simDrop" onclick="simDropClick()">
+                <div class="sim-drop-msg">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+                    <div>Pega con <strong>Ctrl+V</strong>, arrastra una imagen aquí<br>o <strong>haz clic</strong> para elegirla</div>
+                    <div style="font-size:10.5px;">También puedes arrastrar una foto de la galería</div>
+                </div>
+                <div class="sim-qwrap" id="simQWrap">
+                    <canvas id="simQueryCanvas"></canvas>
+                    <div class="sim-sel" id="simSel"></div>
+                </div>
+            </div>
+            <input type="file" id="simFile" accept="image/*" style="display:none" onchange="onSimFile(this)">
+            <div class="sim-qinfo" id="simQInfo"></div>
+            <div class="sim-qbtns" id="simQBtns">
+                <button class="pending-btn" onclick="simUsarCompleta()">Usar imagen completa</button>
+                <button class="pending-btn" onclick="simLimpiar()">Quitar imagen</button>
+            </div>
+            <div class="sim-opts">
+                <label title="Compara también sin la franja inferior, donde va la marca de agua (útil si una versión tiene marca y la otra no)">
+                    <input type="checkbox" id="simOptMarca" checked onchange="simRebuscar()"> Ignorar franja de la marca de agua</label>
+                <label title="Encuentra el original aunque la imagen del documento esté recortada (hasta ~60 % por lado)">
+                    <input type="checkbox" id="simOptRecorte" checked onchange="simRebuscar()"> Tolerar recortes</label>
+                <label title="Prueba la imagen girada 90°, 180° y 270° (más lento)">
+                    <input type="checkbox" id="simOptRot" onchange="simRebuscar()"> Probar rotaciones</label>
+            </div>
+        </div>
+        <div>
+            <div class="sim-progress" id="simProgress"></div>
+            <div class="sim-results" id="simResults"></div>
+        </div>
+    </div>
 </div>
 
 
@@ -3882,7 +4029,7 @@
             do {
                 const params = new URLSearchParams({
                     q: `'${folderId}' in parents and mimeType contains 'image/' and trashed = false`,
-                    fields: 'nextPageToken,files(id,name,mimeType,thumbnailLink,description,createdTime,imageMediaMetadata(time))',
+                    fields: 'nextPageToken,files(id,name,mimeType,thumbnailLink,description,createdTime,imageMediaMetadata(time,width,height))',
                     pageSize: 1000,
                     key: apiKey,
                     ...(pageToken ? { pageToken } : {})
@@ -3920,6 +4067,7 @@
             updatePendingPanel();   // panel "Pendientes de clasificar" (no requiere catálogo)
             buildTimeline({ scrollEnd: true });
             precargarInformes();   // marca los temas que ya tienen comentarios
+            if (typeof _simTrasCarga === 'function') _simTrasCarga();   // búsqueda por foto en espera
         } catch(err) {
             document.getElementById('statusText').textContent = `Error: ${err.message}`;
         } finally {
@@ -7286,7 +7434,11 @@
             ? f.thumbnailLink.replace(/=s\d+/, '=s256')
             : `https://drive.google.com/thumbnail?id=${f.id}&sz=w256&key=${localStorage.getItem('viewer_api_key') || ''}`;
         const img = await _loadCorsImage(url);
+        return _dHashDeImg(img);
+    }
 
+    // dHash a partir de una imagen ya cargada (reutilizado por la búsqueda por foto)
+    function _dHashDeImg(img) {
         const W = 9, H = 8;
         if (!_dupCanvas) _dupCanvas = document.createElement('canvas');
         _dupCanvas.width = W; _dupCanvas.height = H;
@@ -7475,6 +7627,7 @@
         buildTimeline();
         for (let i = 0; i < BK_N; i++) renderBucketItems(i);
         updateDockState();
+        if (typeof _simPurgarEliminadas === 'function') _simPurgarEliminadas();
     }
 
     async function eliminarFotoDup(id) {
@@ -7626,6 +7779,757 @@
     }
 
     _loadDupCache();
+
+    // ══════════════════════════════════════════════════════════════════════
+    // BUSCAR POR FOTO (semejanza visual)
+    // Se pega/arrastra una imagen (p. ej. de menor calidad, tomada de un
+    // documento) y se buscan las fotos cargadas más parecidas para recuperar
+    // el original. Más tolerante que el dHash de "repetidas":
+    //  · Huella de 32×32 en gris comparada por correlación normalizada (NCC):
+    //    inmune a brillo/contraste, recompresión y cambio de resolución.
+    //  · Variante sin la franja inferior (marca de agua presente en una sola).
+    //  · Búsqueda de recortes: la consulta se desliza a varias escalas por eje
+    //    sobre la huella de cada foto (el documento puede mostrar solo una parte).
+    //  · Histograma de color como desempate (se omite si la consulta es gris).
+    // Dos etapas: preselección rápida a 16×16 sobre todas las fotos y
+    // refinamiento a 32×32 sobre las 40 mejores. El índice de huellas se
+    // guarda en IndexedDB, así solo se descargan miniaturas la primera vez.
+    // ══════════════════════════════════════════════════════════════════════
+    const SIM_N    = 32;                       // lado de la huella fina
+    const SIM_TOP  = 22;                       // filas superiores (~70 %) para ignorar la marca
+    const SIM_S16  = [16, 14, 12, 10];         // tamaños por eje (preselección)
+    const SIM_S32  = [32, 29, 26, 23, 20];     // tamaños por eje (refinamiento)
+    const SIM_K    = 40;                       // candidatas que pasan a la etapa fina
+    const SIM_SHOW = 12;                       // resultados mostrados
+    const SIM_DB = 'visor_sim_v1', SIM_STORE = 'desc';
+
+    let simDesc   = {};     // fileId → { g:Uint8Array(1024), g16:Float32Array(256), c:Float32Array(64) }
+    let _simQuery = null;   // { canvas, w0, h0, sel:{x,y,w,h}|null, auto:bool, origen }
+    let _simUltimos = [];   // últimos resultados (para re-render)
+    let _simRunning = false, _simPending = false, _simEsperaCarga = false;
+    let _simDbP = null;
+
+    // ── IndexedDB (índice persistente de huellas) ───────────────────────────
+    function _simDb() {
+        if (_simDbP) return _simDbP;
+        _simDbP = new Promise(ok => {
+            try {
+                const rq = indexedDB.open(SIM_DB, 1);
+                rq.onupgradeneeded = () => rq.result.createObjectStore(SIM_STORE);
+                rq.onsuccess = () => ok(rq.result);
+                rq.onerror   = () => ok(null);
+            } catch (e) { ok(null); }
+        });
+        return _simDbP;
+    }
+    async function _simDbCargar(ids) {
+        const db = await _simDb();
+        if (!db) return;
+        await new Promise(ok => {
+            try {
+                const rq = db.transaction(SIM_STORE, 'readonly').objectStore(SIM_STORE).openCursor();
+                rq.onsuccess = () => {
+                    const cur = rq.result;
+                    if (!cur) return ok();
+                    if (ids.has(cur.key) && cur.value && cur.value.g) simDesc[cur.key] = _simPreparar(cur.value);
+                    cur.continue();
+                };
+                rq.onerror = () => ok();
+            } catch (e) { ok(); }
+        });
+    }
+    async function _simDbPut(entradas) {
+        const db = await _simDb();
+        if (!db || !entradas.length) return;
+        await new Promise(ok => {
+            try {
+                const tx = db.transaction(SIM_STORE, 'readwrite');
+                const st = tx.objectStore(SIM_STORE);
+                entradas.forEach(([id, v]) => st.put(v, id));
+                tx.oncomplete = tx.onerror = tx.onabort = () => ok();
+            } catch (e) { ok(); }
+        });
+    }
+    async function _simDbLimpiar() {
+        const db = await _simDb();
+        if (!db) return;
+        await new Promise(ok => {
+            try {
+                const tx = db.transaction(SIM_STORE, 'readwrite');
+                tx.objectStore(SIM_STORE).clear();
+                tx.oncomplete = tx.onerror = tx.onabort = () => ok();
+            } catch (e) { ok(); }
+        });
+    }
+
+    // ── Utilidades de imagen ────────────────────────────────────────────────
+    // Reduce una región de `src` a W×H (estirada) por pasos de ½ para evitar aliasing.
+    function _simReducir(src, sx, sy, sw, sh, W, H) {
+        const lim = 1600 / Math.max(sw, sh);
+        let cur = document.createElement('canvas');
+        cur.width  = Math.max(1, Math.round(sw * Math.min(1, lim)));
+        cur.height = Math.max(1, Math.round(sh * Math.min(1, lim)));
+        let ctx = cur.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(src, sx, sy, sw, sh, 0, 0, cur.width, cur.height);
+        while (cur.width > W * 2 || cur.height > H * 2) {
+            const nx = document.createElement('canvas');
+            nx.width  = Math.max(W, Math.round(cur.width  / 2));
+            nx.height = Math.max(H, Math.round(cur.height / 2));
+            const c2 = nx.getContext('2d');
+            c2.imageSmoothingQuality = 'high';
+            c2.drawImage(cur, 0, 0, nx.width, nx.height);
+            cur = nx;
+        }
+        const out = document.createElement('canvas');
+        out.width = W; out.height = H;
+        const co = out.getContext('2d', { willReadFrequently: true });
+        co.imageSmoothingQuality = 'high';
+        co.drawImage(cur, 0, 0, W, H);
+        return out;
+    }
+    function _simPixeles(cv) {
+        return cv.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, cv.width, cv.height).data;
+    }
+    function _simGris(d, n) {
+        const g = new Float32Array(n);
+        for (let i = 0; i < n; i++) g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+        return g;
+    }
+    // Media 0 y norma 1 (null si la región es plana)
+    function _simNormaliza(g) {
+        const n = g.length;
+        let m = 0;
+        for (let i = 0; i < n; i++) m += g[i];
+        m /= n;
+        let ss = 0;
+        for (let i = 0; i < n; i++) { const v = g[i] - m; ss += v * v; }
+        if (ss < 1e-3) return null;
+        const inv = 1 / Math.sqrt(ss), out = new Float32Array(n);
+        for (let i = 0; i < n; i++) out[i] = (g[i] - m) * inv;
+        return out;
+    }
+    // Histograma de color 4×4×4 y saturación media
+    function _simColor(d, n) {
+        const c = new Float32Array(64);
+        let sat = 0;
+        for (let i = 0; i < n; i++) {
+            const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
+            c[(r >> 6) * 16 + (g >> 6) * 4 + (b >> 6)] += 1 / n;
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            sat += mx ? (mx - mn) / mx : 0;
+        }
+        return { c, sat: sat / n };
+    }
+
+    // Huella de una foto de la biblioteca (desde su miniatura)
+    function _simDescriptor(img) {
+        const d = _simPixeles(_simReducir(img, 0, 0, img.naturalWidth, img.naturalHeight, SIM_N, SIM_N));
+        const n = SIM_N * SIM_N, g = new Uint8Array(n);
+        for (let i = 0; i < n; i++) g[i] = Math.round(0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2]);
+        return { g, c: _simColor(d, n).c };
+    }
+    // Añade la versión 16×16 (promedio 2×2) para la preselección
+    function _simPreparar(raw) {
+        const g = raw.g instanceof Uint8Array ? raw.g : new Uint8Array(raw.g);
+        const g16 = new Float32Array(256);
+        for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+            const p = (y * 2) * SIM_N + x * 2;
+            g16[y * 16 + x] = (g[p] + g[p + 1] + g[p + SIM_N] + g[p + SIM_N + 1]) / 4;
+        }
+        return { g, g16, c: raw.c instanceof Float32Array ? raw.c : new Float32Array(raw.c) };
+    }
+
+    // ── Correlación ─────────────────────────────────────────────────────────
+    // Compara la plantilla normalizada `v` con los primeros n valores de `c`
+    // (filas completas desde arriba: imagen entera o franja superior).
+    function _simNccFijo(v, c, n) {
+        let s = 0, q = 0, dot = 0;
+        for (let i = 0; i < n; i++) { const x = c[i]; s += x; q += x * x; dot += v[i] * x; }
+        const varc = q - s * s / n;
+        return varc < 1e-3 ? -1 : dot / Math.sqrt(varc);
+    }
+    // Desliza cada plantilla (w×h) sobre la huella N×N; usa imágenes integrales
+    // para la media/varianza de cada ventana. Devuelve la mejor { s, t }.
+    function _simMejorRecorte(c, N, tpls) {
+        const W1 = N + 1, S = new Float64Array(W1 * W1), Q = new Float64Array(W1 * W1);
+        for (let y = 0; y < N; y++) {
+            let rs = 0, rq = 0;
+            for (let x = 0; x < N; x++) {
+                const v = c[y * N + x]; rs += v; rq += v * v;
+                S[(y + 1) * W1 + x + 1] = S[y * W1 + x + 1] + rs;
+                Q[(y + 1) * W1 + x + 1] = Q[y * W1 + x + 1] + rq;
+            }
+        }
+        let best = -1, bestT = null;
+        for (const t of tpls) {
+            const w = t.w, h = t.h, n = w * h, v = t.v;
+            for (let y = 0; y + h <= N; y++) {
+                for (let x = 0; x + w <= N; x++) {
+                    const a = y * W1 + x, b = a + w, cc = (y + h) * W1 + x, dd = cc + w;
+                    const s = S[dd] - S[b] - S[cc] + S[a];
+                    const varc = (Q[dd] - Q[b] - Q[cc] + Q[a]) - s * s / n;
+                    if (varc < 1e-3) continue;
+                    let dot = 0, k = 0;
+                    for (let yy = 0; yy < h; yy++) {
+                        let p = (y + yy) * N + x;
+                        for (let xx = 0; xx < w; xx++) dot += v[k++] * c[p++];
+                    }
+                    const sc = (dot / Math.sqrt(varc)) * t.pen;
+                    if (sc > best) { best = sc; bestT = t; }
+                }
+            }
+        }
+        return { s: best, t: bestT };
+    }
+    function _simInterseccion(a, b) {
+        let s = 0;
+        for (let i = 0; i < 64; i++) s += Math.min(a[i], b[i]);
+        return s;
+    }
+
+    // ── Preparar la consulta (para una rotación dada) ───────────────────────
+    function _simRegionCanvas(rot) {
+        const q = _simQuery;
+        const r = q.sel || { x: 0, y: 0, w: q.canvas.width, h: q.canvas.height };
+        const sc = Math.min(1, 800 / Math.max(r.w, r.h));
+        const w = Math.max(1, Math.round(r.w * sc)), h = Math.max(1, Math.round(r.h * sc));
+        const out = document.createElement('canvas');
+        const swap = rot % 2 === 1;
+        out.width = swap ? h : w; out.height = swap ? w : h;
+        const ctx = out.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.translate(out.width / 2, out.height / 2);
+        ctx.rotate(rot * Math.PI / 2);
+        ctx.drawImage(q.canvas, r.x, r.y, r.w, r.h, -w / 2, -h / 2, w, h);
+        return out;
+    }
+    function _simTpl(base, w, h, N) {
+        const v = _simNormaliza(_simGris(_simPixeles(_simReducir(base, 0, 0, base.width, base.height, w, h)), w * h));
+        return v ? { w, h, v, pen: 1 - 0.08 * (1 - (w * h) / (N * N)) } : null;
+    }
+    function _simPrepararConsulta(rot, opts) {
+        const src  = _simRegionCanvas(rot);
+        const base = _simReducir(src, 0, 0, src.width, src.height, 128, 128);
+        const d32  = _simPixeles(_simReducir(base, 0, 0, 128, 128, SIM_N, SIM_N));
+        const g32  = _simGris(d32, SIM_N * SIM_N);
+        const { c, sat } = _simColor(d32, SIM_N * SIM_N);
+        const q = {
+            rot, c, sat,
+            full: _simNormaliza(g32),
+            top:  _simNormaliza(g32.subarray(0, SIM_N * SIM_TOP)),
+            crop16: [], crop32: []
+        };
+        if (opts.recorte) {
+            SIM_S16.forEach(w => SIM_S16.forEach(h => {
+                if (w === 16 && h === 16) return;
+                const t = _simTpl(base, w, h, 16); if (t) q.crop16.push(t);
+            }));
+            SIM_S32.forEach(w => SIM_S32.forEach(h => {
+                if (w === SIM_N && h === SIM_N) return;
+                const t = _simTpl(base, w, h, SIM_N); if (t) q.crop32.push(t);
+            }));
+        }
+        return q;
+    }
+
+    // ── Índice de huellas de la biblioteca ──────────────────────────────────
+    async function _simAsegurarIndice(onProg) {
+        let falt = allFiles.filter(f => !simDesc[f.id]);
+        if (falt.length) {
+            await _simDbCargar(new Set(falt.map(f => f.id)));
+            falt = allFiles.filter(f => !simDesc[f.id]);
+        }
+        const total = falt.length;
+        let done = 0, failed = 0, idx = 0, hashNuevos = 0, lote = [];
+        onProg(0, total);
+        const flush = async () => { if (!lote.length) return; const l = lote; lote = []; await _simDbPut(l); };
+        const worker = async () => {
+            while (idx < falt.length) {
+                const f = falt[idx++];
+                try {
+                    const url = f.thumbnailLink
+                        ? f.thumbnailLink.replace(/=s\d+/, '=s256')
+                        : `https://drive.google.com/thumbnail?id=${f.id}&sz=w256&key=${localStorage.getItem('viewer_api_key') || ''}`;
+                    const img = await _loadCorsImage(url);
+                    const raw = _simDescriptor(img);
+                    simDesc[f.id] = _simPreparar(raw);
+                    lote.push([f.id, raw]);
+                    // De paso, deja lista la huella de "Detectar repetidas"
+                    if (!dupHash[f.id]) { try { dupHash[f.id] = _dHashDeImg(img); hashNuevos++; } catch (e) {} }
+                    if (lote.length >= 40) await flush();
+                } catch (e) { failed++; }
+                onProg(++done, total);
+            }
+        };
+        await Promise.all(Array.from({ length: Math.min(6, falt.length) }, worker));
+        await flush();
+        if (hashNuevos) _saveDupCache();
+        return { failed };
+    }
+
+    // ── Búsqueda ────────────────────────────────────────────────────────────
+    async function simBuscar() {
+        if (!_simQuery) return;
+        if (_simRunning) { _simPending = true; return; }
+        _simRunning = true;
+        try {
+            do { _simPending = false; await _simBuscarInterno(); } while (_simPending);
+        } catch (e) {
+            console.error('Búsqueda por foto', e);
+            document.getElementById('simProgress').textContent = 'Error en la búsqueda: ' + e.message;
+        } finally {
+            _simRunning = false;
+        }
+    }
+    function simRebuscar() { if (_simQuery) simBuscar(); }
+
+    async function _simBuscarInterno() {
+        const prog = document.getElementById('simProgress');
+        if (!allFiles.length) {
+            _simEsperaCarga = true;
+            prog.textContent = 'Carga primero la carpeta de fotos: la búsqueda se ejecutará al terminar.';
+            return;
+        }
+        const t0 = performance.now();
+        const { failed } = await _simAsegurarIndice((d, t) => {
+            prog.textContent = t ? `Indexando miniaturas ${d}/${t}… (solo la primera vez)` : '';
+        });
+        const cands = allFiles.filter(f => simDesc[f.id]);
+        if (!cands.length) {
+            prog.textContent = 'No se pudo leer ninguna miniatura. Revisa tu Google API Key.';
+            return;
+        }
+
+        const opts = {
+            marca:   document.getElementById('simOptMarca').checked,
+            recorte: document.getElementById('simOptRecorte').checked,
+            rot:     document.getElementById('simOptRot').checked
+        };
+        prog.textContent = 'Preparando la imagen de consulta…';
+        await _sleep(0);
+        const Q = (opts.rot ? [0, 1, 2, 3] : [0]).map(r => _simPrepararConsulta(r, opts)).filter(q => q.full);
+        if (!Q.length) { prog.textContent = 'La imagen (o la selección) es uniforme: no hay detalle que comparar.'; return; }
+
+        // Etapa 1: preselección rápida sobre todas las fotos
+        const pre = [];
+        for (let i = 0; i < cands.length; i++) {
+            const e = simDesc[cands[i].id];
+            let s = -1;
+            for (const q of Q) {
+                s = Math.max(s, _simNccFijo(q.full, e.g, SIM_N * SIM_N));
+                if (opts.marca && q.top) s = Math.max(s, _simNccFijo(q.top, e.g, SIM_N * SIM_TOP));
+                if (q.crop16.length) s = Math.max(s, _simMejorRecorte(e.g16, 16, q.crop16).s);
+            }
+            pre.push({ f: cands[i], s1: s });
+            if (i % 250 === 249) { prog.textContent = `Comparando ${i + 1}/${cands.length}…`; await _sleep(0); }
+        }
+        pre.sort((a, b) => b.s1 - a.s1);
+
+        // Etapa 2: refinamiento a 32×32 de las mejores
+        const top = pre.slice(0, SIM_K);
+        prog.textContent = 'Afinando las mejores coincidencias…';
+        await _sleep(0);
+        top.forEach(r => {
+            const e = simDesc[r.f.id];
+            let shape = -1, via = '';
+            for (const q of Q) {
+                const rotTxt = q.rot ? ` · girada ${q.rot * 90}°` : '';
+                const sf = _simNccFijo(q.full, e.g, SIM_N * SIM_N);
+                if (sf > shape) { shape = sf; via = 'imagen completa' + rotTxt; }
+                if (opts.marca && q.top) {
+                    const st = _simNccFijo(q.top, e.g, SIM_N * SIM_TOP);
+                    if (st > shape) { shape = st; via = 'sin franja inferior' + rotTxt; }
+                }
+                if (q.crop32.length) {
+                    const m = _simMejorRecorte(e.g, SIM_N, q.crop32);
+                    if (m.s > shape) {
+                        shape = m.s;
+                        via = `recorte ≈${Math.round(m.t.w / SIM_N * 100)}%×${Math.round(m.t.h / SIM_N * 100)}%` + rotTxt;
+                    }
+                }
+            }
+            const usaColor = Q[0].sat >= 0.08;          // consulta en gris → sin color
+            const col = usaColor ? _simInterseccion(Q[0].c, e.c) : 0;
+            r.shape = shape;
+            r.score = usaColor ? shape * 0.88 + col * 0.12 : shape;
+            r.via = via;
+        });
+        top.sort((a, b) => b.score - a.score);
+        _simUltimos = top.slice(0, SIM_SHOW);
+        _simRenderResultados(_simUltimos);
+
+        const ms = Math.round(performance.now() - t0);
+        const mejor = _simUltimos.length ? Math.round(Math.max(0, _simUltimos[0].score) * 100) : 0;
+        prog.textContent = `✓ ${cands.length} foto(s) comparada(s) en ${(ms / 1000).toFixed(1)} s · mejor coincidencia: ${mejor}%` +
+            (failed ? ` · ${failed} sin miniatura` : '') +
+            (mejor < 80 ? ' · prueba a seleccionar solo la foto o activar «Probar rotaciones»' : '');
+    }
+
+    function _simNivel(pct) {
+        if (pct >= 90) return { cls: 'hi',  txt: 'Muy probable' };
+        if (pct >= 80) return { cls: 'mid', txt: 'Probable' };
+        return { cls: 'lo', txt: 'Parecida' };
+    }
+
+    function _simRenderResultados(lista) {
+        const cont = document.getElementById('simResults');
+        if (!lista.length) { cont.innerHTML = '<div class="sim-empty">Sin resultados.</div>'; return; }
+        const apiKey = localStorage.getItem('viewer_api_key') || '';
+        cont.innerHTML = lista.map((r, k) => {
+            const f = r.f;
+            const pct = Math.round(Math.max(0, r.score) * 100);
+            const nv = _simNivel(pct);
+            const thumb = f.thumbnailLink
+                ? f.thumbnailLink.replace(/=s\d+/, '=s320')
+                : `https://drive.google.com/thumbnail?id=${f.id}&sz=w320&key=${apiKey}`;
+            const imd = f.imageMediaMetadata || {};
+            const dims = imd.width && imd.height ? `${imd.width}×${imd.height}` : '';
+            const conMarca = f.marcaEstado === 'con_marca';
+            return `<div class="dg-card${k === 0 && pct >= 80 ? ' sim-top' : ''}" draggable="true" data-fileid="${f.id}">
+                <div class="dg-thumb">
+                    <img src="${thumb}" loading="lazy" onclick="simVer('${f.id}')" onerror="${_imgFallback}">
+                    <div class="sim-pct ${nv.cls}" title="${nv.txt}">${pct}%</div>
+                    ${esPendiente(f) ? '<div class="sim-tag">PENDIENTE</div>' : ''}
+                    ${dims ? `<div class="sim-dims" title="Resolución del original en Drive">${dims}</div>` : ''}
+                </div>
+                <div class="dg-meta">
+                    <div class="dg-name" title="${_attr(f.name)}">${_escPdf(f.temaSecundario || f.name || '')}</div>
+                    <div class="dg-sub">${formatFecha(f.fecha) || 'Sin fecha'} · ${nv.txt}</div>
+                    <div class="sim-via">${_escPdf(r.via || '')}</div>
+                </div>
+                <div class="dg-actions">
+                    <button class="dg-btn" onclick="simVer('${f.id}')">Ver</button>
+                    <button class="dg-btn dl" onclick="simDescargar('${f.id}', false, this)" title="Descargar el archivo original de Drive, sin modificar">⬇ Original</button>
+                    <button class="dg-btn" onclick="window.open('https://drive.google.com/file/d/${f.id}/view','_blank')" title="Abrir en Drive">Drive</button>
+                </div>
+                ${conMarca ? `<div class="dg-actions" style="margin-top:-3px;">
+                    <button class="dg-btn dl" onclick="simDescargar('${f.id}', true, this)" title="Descargar a resolución completa con la marca dinámica aplicada">⬇ Original con marca</button>
+                </div>` : ''}
+            </div>`;
+        }).join('');
+        if (typeof refreshTrashedCards === 'function') refreshTrashedCards();
+    }
+
+    // Abre la foto en el visor (si está en la galería filtrada) o en la vista rápida
+    function simVer(id) {
+        const idx = filtered.findIndex(x => x.id === id);
+        if (idx >= 0) openLightbox(idx);
+        else abrirPreviewPendiente(id);
+    }
+
+    async function simDescargar(id, conMarca, btn) {
+        const f = allFiles.find(x => x.id === id);
+        const apiKey = localStorage.getItem('viewer_api_key');
+        if (!f) return;
+        if (!apiKey) { openSettings(); return; }
+        const prog = document.getElementById('simProgress');
+        const txt = btn ? btn.textContent : '';
+        if (btn) { btn.disabled = true; btn.textContent = 'Descargando…'; }
+        try {
+            let blob;
+            if (conMarca) {
+                try { await ensureMetaFromXmp(f); } catch (e) {}
+                blob = await _blobFotoParaDescarga(f, apiKey);
+            } else {
+                const res = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${apiKey}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                blob = await res.blob();
+            }
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = f.name || `foto_${f.id}.jpg`;
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+            prog.textContent = `✓ Descargada: ${f.name}`;
+        } catch (e) {
+            prog.textContent = 'Error al descargar: ' + e.message;
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = txt; }
+        }
+    }
+
+    // ── Imagen de consulta ──────────────────────────────────────────────────
+    function abrirBusquedaImagen() {
+        const sec = document.getElementById('simSection');
+        sec.classList.add('visible');
+        sec.classList.remove('collapsed');
+        document.getElementById('simToggle').textContent = '▾ Ocultar';
+        if (!allFiles.length && !_simQuery) {
+            document.getElementById('simProgress').textContent = 'Carga primero una carpeta de fotos.';
+        }
+        sec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    function cerrarBusquedaImagen() {
+        document.getElementById('simSection').classList.remove('visible');
+    }
+    function toggleSimSection() {
+        const sec = document.getElementById('simSection');
+        const col = sec.classList.toggle('collapsed');
+        document.getElementById('simToggle').textContent = col ? '▸ Mostrar' : '▾ Ocultar';
+    }
+    function simDropClick() {
+        if (!_simQuery) document.getElementById('simFile').click();
+    }
+    function onSimFile(inp) {
+        const f = inp.files && inp.files[0];
+        if (f) simCargarConsulta(f, f.name);
+        inp.value = '';
+    }
+
+    async function pegarDesdePortapapeles() {
+        const prog = document.getElementById('simProgress');
+        abrirBusquedaImagen();
+        try {
+            const items = await navigator.clipboard.read();
+            for (const it of items) {
+                const tipo = it.types.find(t => t.startsWith('image/'));
+                if (tipo) { simCargarConsulta(await it.getType(tipo), 'portapapeles'); return; }
+            }
+            prog.textContent = 'El portapapeles no contiene una imagen. Copia la foto del documento y vuelve a intentar.';
+        } catch (e) {
+            prog.textContent = 'El navegador no permitió leer el portapapeles: usa Ctrl+V sobre la página.';
+        }
+    }
+
+    async function simCargarConsulta(blob, origen) {
+        abrirBusquedaImagen();
+        const url = URL.createObjectURL(blob);
+        try {
+            const img = await _cargarImagen(url, false);
+            _simSetConsulta(img, origen || 'imagen');
+        } catch (e) {
+            document.getElementById('simProgress').textContent = 'No se pudo leer la imagen (¿formato no soportado?).';
+        } finally {
+            URL.revokeObjectURL(url);
+        }
+    }
+
+    // Usa como consulta una foto de la propia galería (arrastrada a la zona)
+    async function simConsultaDesdeFoto(id) {
+        const f = allFiles.find(x => x.id === id);
+        if (!f) return;
+        abrirBusquedaImagen();
+        try {
+            _simSetConsulta(await _cargarImagen(hiResUrl(f), true), f.name);
+        } catch (e) {
+            try {
+                const apiKey = localStorage.getItem('viewer_api_key');
+                const res = await fetch(`https://www.googleapis.com/drive/v3/files/${f.id}?alt=media&key=${apiKey}`);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                await simCargarConsulta(await res.blob(), f.name);
+            } catch (e2) {
+                document.getElementById('simProgress').textContent = 'No se pudo cargar esa foto como consulta.';
+            }
+        }
+    }
+
+    function _simSetConsulta(img, origen) {
+        const cv = document.getElementById('simQueryCanvas');
+        const w0 = img.naturalWidth, h0 = img.naturalHeight;
+        const sc = Math.min(1, 1600 / Math.max(w0, h0));
+        cv.width = Math.max(1, Math.round(w0 * sc));
+        cv.height = Math.max(1, Math.round(h0 * sc));
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, cv.width, cv.height);
+
+        _simQuery = { canvas: cv, w0, h0, sel: null, auto: false, origen };
+        const t = _simAutoRecorte(cv);
+        if (t) { _simQuery.sel = t; _simQuery.auto = true; }
+
+        document.getElementById('simDrop').classList.add('has-img');
+        document.getElementById('simQBtns').classList.add('show');
+        _simDibujarSel();
+        _simInfo();
+        simBuscar();
+    }
+
+    // Recorta márgenes blancos/negros uniformes (típicos de una captura de documento)
+    function _simAutoRecorte(cv) {
+        const W = cv.width, H = cv.height;
+        const sc = Math.min(1, 240 / Math.max(W, H));
+        const w = Math.max(8, Math.round(W * sc)), h = Math.max(8, Math.round(H * sc));
+        const t = document.createElement('canvas');
+        t.width = w; t.height = h;
+        t.getContext('2d').drawImage(cv, 0, 0, w, h);
+        const g = _simGris(_simPixeles(t), w * h);
+        const esBorde = vals => {
+            let m = 0; vals.forEach(v => m += v); m /= vals.length;
+            let ss = 0; vals.forEach(v => ss += (v - m) * (v - m));
+            return Math.sqrt(ss / vals.length) < 4 && (m > 235 || m < 20);
+        };
+        const fila = y => Array.from(g.subarray(y * w, y * w + w));
+        const col  = x => { const a = []; for (let y = 0; y < h; y++) a.push(g[y * w + x]); return a; };
+        let top = 0, bot = h - 1, lef = 0, rig = w - 1;
+        while (top < h * 0.3 && esBorde(fila(top))) top++;
+        while (bot > h * 0.7 && esBorde(fila(bot))) bot--;
+        while (lef < w * 0.3 && esBorde(col(lef))) lef++;
+        while (rig > w * 0.7 && esBorde(col(rig))) rig--;
+
+        // Si dentro quedan bandas en blanco (p. ej. foto + pie de foto), quedarse
+        // con el bloque más alto y volver a recortar sus columnas.
+        const filaIn = y => Array.from(g.subarray(y * w + lef, y * w + rig + 1));
+        const colIn  = (x, y0, y1) => { const a = []; for (let y = y0; y <= y1; y++) a.push(g[y * w + x]); return a; };
+        let segs = [], ini = -1;
+        for (let y = top; y <= bot + 1; y++) {
+            const blanca = y > bot || esBorde(filaIn(y));
+            if (!blanca && ini < 0) ini = y;
+            if (blanca && ini >= 0) { segs.push([ini, y - 1]); ini = -1; }
+        }
+        if (segs.length > 1) {
+            segs.sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]));
+            const [s0, s1] = segs[0];
+            if ((s1 - s0 + 1) >= (bot - top + 1) * 0.45) {
+                top = s0; bot = s1;
+                while (lef < rig - 8 && esBorde(colIn(lef, top, bot))) lef++;
+                while (rig > lef + 8 && esBorde(colIn(rig, top, bot))) rig--;
+            }
+        }
+        const r = {
+            x: Math.max(0, lef / sc), y: Math.max(0, top / sc),
+            w: Math.min(W, (rig - lef + 1) / sc), h: Math.min(H, (bot - top + 1) / sc)
+        };
+        r.w = Math.min(r.w, W - r.x); r.h = Math.min(r.h, H - r.y);
+        if (r.w * r.h > 0.97 * W * H) return null;
+        return r;
+    }
+
+    function _simDibujarSel(selTmp) {
+        const el = document.getElementById('simSel');
+        const s  = selTmp || (_simQuery && _simQuery.sel);
+        if (!_simQuery || !s) { el.style.display = 'none'; return; }
+        const cv = _simQuery.canvas;
+        el.style.display = 'block';
+        el.style.left   = (s.x / cv.width  * 100) + '%';
+        el.style.top    = (s.y / cv.height * 100) + '%';
+        el.style.width  = (s.w / cv.width  * 100) + '%';
+        el.style.height = (s.h / cv.height * 100) + '%';
+    }
+
+    function _simInfo() {
+        const el = document.getElementById('simQInfo');
+        if (!_simQuery) { el.textContent = ''; return; }
+        const q = _simQuery, f = q.w0 / q.canvas.width;
+        let txt = `Consulta: ${q.w0}×${q.h0} px`;
+        if (q.sel) {
+            txt += ` · selección ${Math.round(q.sel.w * f)}×${Math.round(q.sel.h * f)} px` +
+                   (q.auto ? ' (márgenes recortados automáticamente)' : '');
+        }
+        el.textContent = txt + ' · arrastra sobre la imagen para seleccionar solo la foto';
+    }
+
+    function simUsarCompleta() {
+        if (!_simQuery) return;
+        _simQuery.sel = null; _simQuery.auto = false;
+        _simDibujarSel(); _simInfo(); simBuscar();
+    }
+
+    function simLimpiar() {
+        _simQuery = null;
+        _simUltimos = [];
+        document.getElementById('simDrop').classList.remove('has-img');
+        document.getElementById('simQBtns').classList.remove('show');
+        document.getElementById('simResults').innerHTML = '';
+        document.getElementById('simProgress').textContent = '';
+        _simDibujarSel(); _simInfo();
+    }
+
+    async function reindexarBusqueda() {
+        if (!confirm('¿Borrar el índice de huellas guardado en este navegador y volver a leer todas las miniaturas?')) return;
+        simDesc = {};
+        await _simDbLimpiar();
+        document.getElementById('simProgress').textContent = 'Índice borrado.';
+        if (_simQuery) simBuscar();
+    }
+
+    // Tras cargar la carpeta: ejecutar la búsqueda que quedó en espera
+    function _simTrasCarga() {
+        if (_simEsperaCarga && _simQuery) { _simEsperaCarga = false; simBuscar(); }
+    }
+
+    // Tras enviar fotos a la papelera: quitarlas de los resultados
+    function _simPurgarEliminadas() {
+        const ids = new Set(allFiles.map(f => f.id));
+        Object.keys(simDesc).forEach(id => { if (!ids.has(id)) delete simDesc[id]; });
+        if (_simUltimos.length) {
+            _simUltimos = _simUltimos.filter(r => ids.has(r.f.id));
+            _simRenderResultados(_simUltimos);
+        }
+    }
+
+    // ── Eventos: pegar, soltar y seleccionar región ─────────────────────────
+    document.addEventListener('paste', e => {
+        const t = e.target;
+        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+        const items = (e.clipboardData && e.clipboardData.items) || [];
+        for (const it of items) {
+            if (it.kind === 'file' && it.type.startsWith('image/')) {
+                const blob = it.getAsFile();
+                if (blob) { e.preventDefault(); simCargarConsulta(blob, 'portapapeles'); }
+                return;
+            }
+        }
+    });
+
+    function _initBusquedaImagen() {
+        const drop = document.getElementById('simDrop');
+        const wrap = document.getElementById('simQWrap');
+        if (!drop || drop.dataset.wired === '1') return;
+        drop.dataset.wired = '1';
+
+        drop.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('drag'); });
+        drop.addEventListener('dragleave', e => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('drag'); });
+        drop.addEventListener('drop', e => {
+            e.preventDefault(); drop.classList.remove('drag');
+            const file = Array.from(e.dataTransfer.files || []).find(f => f.type.startsWith('image/'));
+            if (file) { simCargarConsulta(file, file.name); return; }
+            const id = e.dataTransfer.getData('text/plain');
+            if (id && allFiles.some(f => f.id === id)) simConsultaDesdeFoto(id);
+        });
+
+        // Selección de región con el puntero (ratón o dedo)
+        let ini = null, selTmp = null;
+        const aCanvas = e => {
+            const cv = _simQuery.canvas, r = cv.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width))  * cv.width,
+                y: Math.max(0, Math.min(1, (e.clientY - r.top)  / r.height)) * cv.height
+            };
+        };
+        wrap.addEventListener('click', e => e.stopPropagation());
+        wrap.addEventListener('pointerdown', e => {
+            if (!_simQuery) return;
+            e.preventDefault();
+            wrap.setPointerCapture(e.pointerId);
+            ini = aCanvas(e);
+            selTmp = null;
+        });
+        wrap.addEventListener('pointermove', e => {
+            if (!ini) return;
+            const p = aCanvas(e);
+            selTmp = { x: Math.min(ini.x, p.x), y: Math.min(ini.y, p.y), w: Math.abs(p.x - ini.x), h: Math.abs(p.y - ini.y) };
+            _simDibujarSel(selTmp);
+        });
+        const fin = () => {
+            if (!ini) return;
+            ini = null;
+            const cv = _simQuery && _simQuery.canvas;
+            if (cv && selTmp && selTmp.w >= cv.width * 0.05 && selTmp.h >= cv.height * 0.05) {
+                _simQuery.sel = selTmp; _simQuery.auto = false;
+                _simInfo(); simBuscar();
+            }
+            selTmp = null;
+            _simDibujarSel();
+        };
+        wrap.addEventListener('pointerup', fin);
+        wrap.addEventListener('pointercancel', fin);
+    }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', _initBusquedaImagen);
+    } else {
+        _initBusquedaImagen();
+    }
 
 </script>
 
